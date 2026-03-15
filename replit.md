@@ -1,8 +1,8 @@
-# Workspace
+# EcoLearn - Sustainable Living Education Platform
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+A full-stack web application for sustainable living education with role-based access for students and administrators.
 
 ## Stack
 
@@ -10,87 +10,86 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Node.js version**: 24
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
+- **Frontend**: React + Vite + Tailwind CSS + shadcn/ui
 - **API framework**: Express 5
 - **Database**: PostgreSQL + Drizzle ORM
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
+- **Auth**: Session-based (express-session + bcryptjs)
 - **Build**: esbuild (CJS bundle)
+
+## Demo Credentials
+
+- **Admin**: admin@ecolearn.com / admin123
+- **Student**: user@ecolearn.com / user123
 
 ## Structure
 
 ```text
 artifacts-monorepo/
-├── artifacts/              # Deployable applications
+├── artifacts/
+│   ├── eco-learn/          # React + Vite frontend
 │   └── api-server/         # Express API server
-├── lib/                    # Shared libraries
+├── lib/
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
 │   ├── api-zod/            # Generated Zod schemas from OpenAPI
 │   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts (single workspace package)
-│   └── src/                # Individual .ts scripts, run via `pnpm --filter @workspace/scripts run <script>`
-├── pnpm-workspace.yaml     # pnpm workspace (artifacts/*, lib/*, lib/integrations/*, scripts)
-├── tsconfig.base.json      # Shared TS options (composite, bundler resolution, es2022)
-├── tsconfig.json           # Root TS project references
-└── package.json            # Root package with hoisted devDeps
+├── scripts/                # Utility scripts
+│   └── src/seed.ts         # Database seeder
 ```
 
-## TypeScript & Composite Projects
+## Features
 
-Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references. This means:
+### Student (User Role)
+- Dashboard with eco points, level progress, recent activity
+- Browse lessons by category and difficulty (6 lessons seeded)
+- Mark lessons complete to earn eco points
+- Browse and join community eco projects (4 projects seeded)
+- Resource library with articles, guides, videos, tools, websites
+- Personal eco goals tracker (create, update progress, complete, delete)
 
-- **Always typecheck from the root** — run `pnpm run typecheck` (which runs `tsc --build --emitDeclarationOnly`). This builds the full dependency graph so that cross-package imports resolve correctly. Running `tsc` inside a single package will fail if its dependencies haven't been built yet.
-- **`emitDeclarationOnly`** — we only emit `.d.ts` files during typecheck; actual JS bundling is handled by esbuild/tsx/vite...etc, not `tsc`.
-- **Project references** — when package A depends on package B, A's `tsconfig.json` must list B in its `references` array. `tsc --build` uses this to determine build order and skip up-to-date packages.
+### Admin Role
+- Admin dashboard with platform statistics and charts
+- Manage lessons (create, edit, publish/draft, delete)
+- Manage projects (create, edit, delete)
+- Manage resources (create, edit, delete)
+- View all registered users
 
-## Root Scripts
+## Database Schema
 
-- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages that define it
-- `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly` using project references
+- `users` - User accounts with roles and eco points
+- `lessons` - Educational content with category/difficulty/status
+- `lesson_completions` - User lesson completion tracking
+- `projects` - Community eco projects with steps/materials
+- `project_participants` - User project enrollment
+- `resources` - External learning resources
+- `goals` - Personal eco goals with progress tracking
 
-## Packages
+## API Endpoints
 
-### `artifacts/api-server` (`@workspace/api-server`)
+All endpoints at `/api/...`
 
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
+- `GET/POST /auth/me|login|register|logout`
+- `GET /lessons` - Public lesson browsing
+- `POST /lessons/:id/complete` - Mark lesson done
+- `GET /projects` - Browse projects
+- `POST /projects/:id/join` - Join project
+- `GET /resources` - Browse resources
+- `GET /progress` - Personal progress stats
+- `GET/POST /goals` - Goals CRUD
+- `PATCH/DELETE /goals/:id`
+- `GET /admin/stats|users|lessons|projects|resources`
+- Full CRUD on all admin endpoints
 
-- Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
+## Eco Points & Levels
 
-### `lib/db` (`@workspace/db`)
+- Eco Seedling: 0-99 pts
+- Eco Explorer: 100-299 pts
+- Eco Champion: 300-699 pts
+- Eco Guardian: 700-1499 pts
+- Eco Hero: 1500+ pts
 
-Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
+## Content Categories
 
-- `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
-- `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
-- Exports: `.` (pool, db, schema), `./schema` (schema only)
-
-Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
-
-### `lib/api-spec` (`@workspace/api-spec`)
-
-Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into two sibling packages:
-
-1. `lib/api-client-react/src/generated/` — React Query hooks + fetch client
-2. `lib/api-zod/src/generated/` — Zod schemas
-
-Run codegen: `pnpm --filter @workspace/api-spec run codegen`
-
-### `lib/api-zod` (`@workspace/api-zod`)
-
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
-
-### `lib/api-client-react` (`@workspace/api-client-react`)
-
-Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
-
-### `scripts` (`@workspace/scripts`)
-
-Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+- renewable_energy, waste_reduction, eco_lifestyle, water_conservation, sustainable_food

@@ -1,22 +1,32 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: EcoLearn Sustainable Living Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: lessons
+    description: Educational lessons
+  - name: projects
+    description: Community projects
+  - name: resources
+    description: Learning resources
+  - name: progress
+    description: User progress and goals
+  - name: admin
+    description: Admin operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +34,556 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Registration successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout current user
+      responses:
+        "200":
+          description: Logout successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /lessons:
+    get:
+      operationId: getLessons
+      tags: [lessons]
+      summary: Get all published lessons
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: difficulty
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of lessons
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LessonListResponse"
+
+  /lessons/{id}:
+    get:
+      operationId: getLesson
+      tags: [lessons]
+      summary: Get a specific lesson by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Lesson details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lesson"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /lessons/{id}/complete:
+    post:
+      operationId: completeLesson
+      tags: [lessons]
+      summary: Mark a lesson as completed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Lesson completion recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /projects:
+    get:
+      operationId: getProjects
+      tags: [projects]
+      summary: Get all projects
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of projects
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectListResponse"
+
+  /projects/{id}:
+    get:
+      operationId: getProject
+      tags: [projects]
+      summary: Get a specific project by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Project details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /projects/{id}/join:
+    post:
+      operationId: joinProject
+      tags: [projects]
+      summary: Join a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Joined project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /resources:
+    get:
+      operationId: getResources
+      tags: [resources]
+      summary: Get all resources
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of resources
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceListResponse"
+
+  /progress:
+    get:
+      operationId: getUserProgress
+      tags: [progress]
+      summary: Get current user's progress and goals
+      responses:
+        "200":
+          description: User progress data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProgress"
+
+  /goals:
+    get:
+      operationId: getGoals
+      tags: [progress]
+      summary: Get user's eco goals
+      responses:
+        "200":
+          description: List of goals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalListResponse"
+    post:
+      operationId: createGoal
+      tags: [progress]
+      summary: Create a new eco goal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGoalRequest"
+      responses:
+        "201":
+          description: Goal created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Goal"
+
+  /goals/{id}:
+    patch:
+      operationId: updateGoal
+      tags: [progress]
+      summary: Update goal progress
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateGoalRequest"
+      responses:
+        "200":
+          description: Goal updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Goal"
+    delete:
+      operationId: deleteGoal
+      tags: [progress]
+      summary: Delete a goal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Goal deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /admin/lessons:
+    get:
+      operationId: adminGetLessons
+      tags: [admin]
+      summary: Admin - get all lessons including drafts
+      responses:
+        "200":
+          description: All lessons
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LessonListResponse"
+    post:
+      operationId: adminCreateLesson
+      tags: [admin]
+      summary: Admin - create a lesson
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLessonRequest"
+      responses:
+        "201":
+          description: Lesson created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lesson"
+
+  /admin/lessons/{id}:
+    put:
+      operationId: adminUpdateLesson
+      tags: [admin]
+      summary: Admin - update a lesson
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateLessonRequest"
+      responses:
+        "200":
+          description: Lesson updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lesson"
+    delete:
+      operationId: adminDeleteLesson
+      tags: [admin]
+      summary: Admin - delete a lesson
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Lesson deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /admin/projects:
+    post:
+      operationId: adminCreateProject
+      tags: [admin]
+      summary: Admin - create a project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProjectRequest"
+      responses:
+        "201":
+          description: Project created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  /admin/projects/{id}:
+    put:
+      operationId: adminUpdateProject
+      tags: [admin]
+      summary: Admin - update a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProjectRequest"
+      responses:
+        "200":
+          description: Project updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+    delete:
+      operationId: adminDeleteProject
+      tags: [admin]
+      summary: Admin - delete a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Project deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /admin/resources:
+    post:
+      operationId: adminCreateResource
+      tags: [admin]
+      summary: Admin - create a resource
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateResourceRequest"
+      responses:
+        "201":
+          description: Resource created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resource"
+
+  /admin/resources/{id}:
+    put:
+      operationId: adminUpdateResource
+      tags: [admin]
+      summary: Admin - update a resource
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateResourceRequest"
+      responses:
+        "200":
+          description: Resource updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resource"
+    delete:
+      operationId: adminDeleteResource
+      tags: [admin]
+      summary: Admin - delete a resource
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Resource deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /admin/stats:
+    get:
+      operationId: adminGetStats
+      tags: [admin]
+      summary: Admin - get platform engagement stats
+      responses:
+        "200":
+          description: Platform statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/users:
+    get:
+      operationId: adminGetUsers
+      tags: [admin]
+      summary: Admin - get all users
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserListResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +594,597 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required:
+        - error
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [user, admin]
+        ecoPoints:
+          type: integer
+        joinedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - email
+        - name
+        - role
+        - ecoPoints
+        - joinedAt
+
+    UserListResponse:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+      required:
+        - users
+
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    RegisterRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+        name:
+          type: string
+      required:
+        - email
+        - password
+        - name
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        message:
+          type: string
+      required:
+        - user
+        - message
+
+    Lesson:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        content:
+          type: string
+        category:
+          type: string
+          enum: [renewable_energy, waste_reduction, eco_lifestyle, water_conservation, sustainable_food]
+        difficulty:
+          type: string
+          enum: [beginner, intermediate, advanced]
+        duration:
+          type: integer
+          description: Duration in minutes
+        ecoPoints:
+          type: integer
+        imageUrl:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [draft, published]
+        completionsCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        isCompleted:
+          type: boolean
+          nullable: true
+      required:
+        - id
+        - title
+        - description
+        - content
+        - category
+        - difficulty
+        - duration
+        - ecoPoints
+        - status
+        - completionsCount
+        - createdAt
+
+    LessonListResponse:
+      type: object
+      properties:
+        lessons:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lesson"
+        total:
+          type: integer
+      required:
+        - lessons
+        - total
+
+    CreateLessonRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        content:
+          type: string
+        category:
+          type: string
+          enum: [renewable_energy, waste_reduction, eco_lifestyle, water_conservation, sustainable_food]
+        difficulty:
+          type: string
+          enum: [beginner, intermediate, advanced]
+        duration:
+          type: integer
+        ecoPoints:
+          type: integer
+        imageUrl:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [draft, published]
+      required:
+        - title
+        - description
+        - content
+        - category
+        - difficulty
+        - duration
+        - ecoPoints
+        - status
+
+    UpdateLessonRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        content:
+          type: string
+        category:
+          type: string
+          enum: [renewable_energy, waste_reduction, eco_lifestyle, water_conservation, sustainable_food]
+        difficulty:
+          type: string
+          enum: [beginner, intermediate, advanced]
+        duration:
+          type: integer
+        ecoPoints:
+          type: integer
+        imageUrl:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [draft, published]
+
+    Project:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+          enum: [renewable_energy, waste_reduction, eco_lifestyle, water_conservation, sustainable_food]
+        difficulty:
+          type: string
+          enum: [beginner, intermediate, advanced]
+        duration:
+          type: string
+        ecoPoints:
+          type: integer
+        imageUrl:
+          type: string
+          nullable: true
+        participantsCount:
+          type: integer
+        steps:
+          type: array
+          items:
+            type: string
+        materials:
+          type: array
+          items:
+            type: string
+        isJoined:
+          type: boolean
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - description
+        - category
+        - difficulty
+        - duration
+        - ecoPoints
+        - participantsCount
+        - steps
+        - materials
+        - createdAt
+
+    ProjectListResponse:
+      type: object
+      properties:
+        projects:
+          type: array
+          items:
+            $ref: "#/components/schemas/Project"
+        total:
+          type: integer
+      required:
+        - projects
+        - total
+
+    CreateProjectRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+          enum: [renewable_energy, waste_reduction, eco_lifestyle, water_conservation, sustainable_food]
+        difficulty:
+          type: string
+          enum: [beginner, intermediate, advanced]
+        duration:
+          type: string
+        ecoPoints:
+          type: integer
+        imageUrl:
+          type: string
+          nullable: true
+        steps:
+          type: array
+          items:
+            type: string
+        materials:
+          type: array
+          items:
+            type: string
+      required:
+        - title
+        - description
+        - category
+        - difficulty
+        - duration
+        - ecoPoints
+        - steps
+        - materials
+
+    UpdateProjectRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+          enum: [renewable_energy, waste_reduction, eco_lifestyle, water_conservation, sustainable_food]
+        difficulty:
+          type: string
+          enum: [beginner, intermediate, advanced]
+        duration:
+          type: string
+        ecoPoints:
+          type: integer
+        imageUrl:
+          type: string
+          nullable: true
+        steps:
+          type: array
+          items:
+            type: string
+        materials:
+          type: array
+          items:
+            type: string
+
+    Resource:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [article, video, guide, tool, website]
+        category:
+          type: string
+          enum: [renewable_energy, waste_reduction, eco_lifestyle, water_conservation, sustainable_food]
+        url:
+          type: string
+        imageUrl:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - description
+        - type
+        - category
+        - url
+        - createdAt
+
+    ResourceListResponse:
+      type: object
+      properties:
+        resources:
+          type: array
+          items:
+            $ref: "#/components/schemas/Resource"
+        total:
+          type: integer
+      required:
+        - resources
+        - total
+
+    CreateResourceRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [article, video, guide, tool, website]
+        category:
+          type: string
+          enum: [renewable_energy, waste_reduction, eco_lifestyle, water_conservation, sustainable_food]
+        url:
+          type: string
+        imageUrl:
+          type: string
+          nullable: true
+      required:
+        - title
+        - description
+        - type
+        - category
+        - url
+
+    UpdateResourceRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [article, video, guide, tool, website]
+        category:
+          type: string
+          enum: [renewable_energy, waste_reduction, eco_lifestyle, water_conservation, sustainable_food]
+        url:
+          type: string
+        imageUrl:
+          type: string
+          nullable: true
+
+    UserProgress:
+      type: object
+      properties:
+        totalEcoPoints:
+          type: integer
+        lessonsCompleted:
+          type: integer
+        projectsJoined:
+          type: integer
+        goalsCompleted:
+          type: integer
+        recentLessons:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lesson"
+        recentProjects:
+          type: array
+          items:
+            $ref: "#/components/schemas/Project"
+        level:
+          type: string
+        nextLevelPoints:
+          type: integer
+      required:
+        - totalEcoPoints
+        - lessonsCompleted
+        - projectsJoined
+        - goalsCompleted
+        - recentLessons
+        - recentProjects
+        - level
+        - nextLevelPoints
+
+    Goal:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        targetValue:
+          type: number
+        currentValue:
+          type: number
+        unit:
+          type: string
+        category:
+          type: string
+          enum: [renewable_energy, waste_reduction, eco_lifestyle, water_conservation, sustainable_food]
+        isCompleted:
+          type: boolean
+        dueDate:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - targetValue
+        - currentValue
+        - unit
+        - category
+        - isCompleted
+        - createdAt
+
+    GoalListResponse:
+      type: object
+      properties:
+        goals:
+          type: array
+          items:
+            $ref: "#/components/schemas/Goal"
+      required:
+        - goals
+
+    CreateGoalRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        targetValue:
+          type: number
+        unit:
+          type: string
+        category:
+          type: string
+          enum: [renewable_energy, waste_reduction, eco_lifestyle, water_conservation, sustainable_food]
+        dueDate:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - title
+        - targetValue
+        - unit
+        - category
+
+    UpdateGoalRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        currentValue:
+          type: number
+        targetValue:
+          type: number
+        isCompleted:
+          type: boolean
+        dueDate:
+          type: string
+          format: date-time
+          nullable: true
+
+    AdminStats:
+      type: object
+      properties:
+        totalUsers:
+          type: integer
+        totalLessons:
+          type: integer
+        totalProjects:
+          type: integer
+        totalResources:
+          type: integer
+        totalLessonCompletions:
+          type: integer
+        totalProjectJoins:
+          type: integer
+        activeUsers:
+          type: integer
+        popularLessons:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lesson"
+        popularProjects:
+          type: array
+          items:
+            $ref: "#/components/schemas/Project"
+      required:
+        - totalUsers
+        - totalLessons
+        - totalProjects
+        - totalResources
+        - totalLessonCompletions
+        - totalProjectJoins
+        - activeUsers
+        - popularLessons
+        - popularProjects

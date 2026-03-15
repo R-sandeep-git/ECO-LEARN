@@ -1,0 +1,18 @@
+packages:
+  "framer-motion": "For page transitions and smooth UI animations"
+  "recharts": "For displaying admin statistics and engagement charts"
+  "date-fns": "For formatting dates nicely"
+  "lucide-react": "For UI icons"
+
+images:
+  - path: "artifacts/eco-learn/public/images/hero-bg.png"
+    description: "A soft, abstract geometric background featuring organic shapes in earthy greens, warm sand, and subtle teal. Clean, modern, educational aesthetic."
+    aspect_ratio: "16:9"
+  - path: "artifacts/eco-learn/public/images/auth-bg.png"
+    description: "A beautiful top-down illustration of a lush forest canopy with soft sunlight filtering through. Minimalist and vector-style."
+    aspect_ratio: "3:4"
+
+notes:
+  - using generated API hooks from @workspace/api-client-react
+  - wouter for routing
+  - framer-motion for micro-interactions
